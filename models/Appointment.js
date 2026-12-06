@@ -24,6 +24,23 @@ const appointmentSchema = new mongoose.Schema({
     enum: ["available", "booked", "completed", "cancelled"],
     default: "available",
   },
+  completedTime: {
+    type: Date,
+  }, 
+  cancelledTime: {
+    type: Date,
+  }, 
+  bookedTime: {
+    type: Date,
+  },
+  cancelledBy: {
+    type: String,
+    enum: ["patient", "doctor"],
+  },
+  discription: {
+    type: String,
+    default: "NA",
+  },
   createdAt: {
     type: Date,
     default: Date.now,

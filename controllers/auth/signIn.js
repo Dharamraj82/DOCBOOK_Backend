@@ -24,7 +24,7 @@ const patientSignIn = async (req, res) => {
     }
 
     const jwttoken = jwt.sign(
-      { email: patient.email, _id: patient._id },
+      { email: patient.email, _id: patient._id, role: "patient" },
       process.env.JWT_SECRET,
       { expiresIn: "7day" }
     );
@@ -62,7 +62,7 @@ const docSignIn = async (req, res) => {
     }
 
     const jwttoken = jwt.sign(
-      { email: doctor.email, _id: doctor._id },
+      { email: doctor.email, _id: doctor._id, role: "doctor" },
       process.env.JWT_SECRET,
       { expiresIn: "24h" }
     );

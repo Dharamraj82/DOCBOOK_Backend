@@ -6,34 +6,24 @@ const createSlot = async (req, res) => {
   try {
     const { doctorId, date, time } = req.body;
 
-    const doctor = await DoctorModel.findById(doctorId);
+    const doctor = await DoctorModel.exists({ _id: doctorId });
     if (!doctor) return res.status(404).json({ message: "Doctor not found" });
 
-    const slotExists = doctor.availableSlots.some(
-      (slot) => slot.date === date && slot.time === time
+    const slot = { doctorId, date, time };
+    const reopened = await AppointmentModel.findOneAndUpdate(
+      { ...slot, status: "cancelled", patientId: null },
+      { $set: { status: "available" }, $unset: { cancelledBy: "", cancelledTime: "" } }
     );
-    if (slotExists) {
-      return res
-        .status(409)
-        .json({ message: "Slot already exists", success: false });
-    }
-
-    doctor.availableSlots.push({ date, time });
-
-    // Create appointment
-    await AppointmentModel.create({
-      doctorId,
-      date,
-      time,
-      status: "available",
-    });
-    await doctor.save();
+    if (!reopened) await AppointmentModel.create({ ...slot, status: "available" });
 
     res.status(201).json({
-      message: "Slot added and appointment created",
+      message: reopened ? "Appointment slot reopened." : "Appointment slot created.",
       success: true,
     });
   } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ message: "Slot already exists", success: false });
+    }
     console.log(err);
     res.status(500).json({ message: "Server Error", error: err });
   }
@@ -58,27 +48,29 @@ const getAppointments = async (req, res) => {
 const updateAppointmentStatus = async (req, res) => {
   try {
     const appointmentId = req.params.id;
-    const { doctorId, status } = req.body;
-
-    console.log("Appointment ID:", appointmentId);
-    console.log("Doctor ID:", doctorId);
-    console.log("Status:", status);
-
-    const appointment = await AppointmentModel.findOne({
-      _id: appointmentId,
-      doctorId: doctorId, // let Mongoose convert
-    });
-
-    console.log("Fetched Appointment:", appointment);
-
-    if (!appointment) {
-      return res
-        .status(404)
-        .json({ message: "Appointment not found", success: false });
+    const { doctorId, status, expectedStatus } = req.body;
+    const nextStatus = typeof status === "string" ? status.toLowerCase() : "";
+    const allowedStatuses = nextStatus === "completed" ? ["booked"] : ["available", "booked"];
+    if (!["completed", "cancelled"].includes(nextStatus) ||
+      (expectedStatus !== undefined && !allowedStatuses.includes(expectedStatus))) {
+      return res.status(400).json({ message: "Invalid appointment status change", success: false });
     }
 
-    appointment.status = status.toLowerCase();
-    await appointment.save();
+    const identity = { _id: appointmentId, doctorId };
+    const statusChange = nextStatus === "completed"
+      ? { status: nextStatus, completedTime: new Date() }
+      : { status: nextStatus, cancelledTime: new Date(), cancelledBy: "doctor" };
+    const appointment = await AppointmentModel.findOneAndUpdate(
+      { ...identity, status: expectedStatus ?? { $in: allowedStatuses } },
+      { $set: statusChange },
+      { new: true, runValidators: true }
+    );
+    if (!appointment) {
+      if (await AppointmentModel.exists(identity)) {
+        return res.status(409).json({ message: "Appointment status changed. Refresh the schedule and try again.", success: false });
+      }
+      return res.status(404).json({ message: "Appointment not found", success: false });
+    }
 
     return res.status(200).json({
       message: "Appointment status updated successfully",

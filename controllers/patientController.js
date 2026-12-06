@@ -85,7 +85,7 @@ const getMyAppointments = async (req, res) => {
   try {
     const { patientId } = req.body;
     const appointments = await AppointmentModel.find({ patientId })
-      .populate("doctorId", "name email specialization phone")
+      .populate("doctorId", "name email address specialization phone")
       .sort({ date: 1, time: 1 });
 
     res.status(200).json({ success: true, appointments });
@@ -134,6 +134,8 @@ const cancelAppointment = async (req, res) => {
     patient.appointments.push({
       appointmentId: appointment._id,
       status: "cancelled",
+      cancelledBy: "patient"
+
     });
     await patient.save();
 

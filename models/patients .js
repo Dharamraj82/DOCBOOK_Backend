@@ -22,7 +22,7 @@ const patientSchema = new mongoose.Schema({
     minLength: 6,
   },
   phone: String,
-  age:String,
+  age: String,
   gender: {
     type: String,
     enum: ["male", "female", "other"],
@@ -38,10 +38,25 @@ const patientSchema = new mongoose.Schema({
         ref: "Appointment",
         required: true,
       },
-      status: {
-        type: String,
-        enum: ["booked", "completed", "cancelled"],
-        default: "booked",
+    },
+  ],
+  appointments: [
+    {
+      appointmentId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Appointment",
+        required: true,
+      },
+      otherPatient: {
+        name: {
+          type: String,
+          minLength: 3,
+        },
+        age: String,
+        gender: {
+          type: String,
+          enum: ["male", "female", "other"],
+        },
       },
     },
   ],

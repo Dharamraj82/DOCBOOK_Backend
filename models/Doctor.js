@@ -1,4 +1,4 @@
-const { types } = require("joi");
+  const { types } = require("joi");
 const mongoose = require("mongoose");
 
 const doctorSchema = new mongoose.Schema({
@@ -42,10 +42,12 @@ const doctorSchema = new mongoose.Schema({
     type: Number,
     required: true,
   },
+  fees : String,
   availableSlots: [
     {
       date: String,
       time: String,
+      duration:String,
     },
   ],
   appointments: [
